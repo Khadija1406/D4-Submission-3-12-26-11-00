@@ -1,0 +1,27 @@
+@model PulseMvc.Models.ViewModels.MetricCardsViewModel
+<div class="pa-metric-grid" id="pa-dash-metric-grid">
+<div class="pa-metric-card pastel-pink">
+<div class="pa-metric-label">Check-ins this week</div>
+<div class="pa-metric-val" id="metric-checkins">@Model.CheckInsThisWeek of @Model.WeeklyTarget</div>
+<div class="pa-metric-sub" id="metric-checkins-sub">@(Model.CheckInsThisWeek > 0 ? "Showing up is progress" : "No check-ins yet")</div>
+<svg class="pa-sparkline" viewBox="0 0 120 28"><path d="M 0 20 Q 20 8 40 18 T 80 10 T 120 14" fill="none" stroke="#b83e60" stroke-width="2.5"></path></svg>
+</div>
+<div class="pa-metric-card pastel-green">
+<div class="pa-metric-label">Average energy</div>
+<div class="pa-metric-val" id="metric-energy">@Model.AverageEnergy</div>
+<div class="pa-metric-sub up" id="metric-energy-sub">@Model.EnergyTrend</div>
+<svg class="pa-sparkline" viewBox="0 0 120 28"><path d="M 0 24 Q 30 18 60 12 T 90 8 T 120 4" fill="none" stroke="#257948" stroke-width="2.5"></path></svg>
+</div>
+<div class="pa-metric-card pastel-sky">
+<div class="pa-metric-label">New patterns</div>
+<div class="pa-metric-val" id="metric-patterns">@Model.NewPatternsCount</div>
+<div class="pa-metric-sub" id="metric-patterns-sub">@Model.PatternsSub</div>
+<svg class="pa-sparkline" viewBox="0 0 120 28"><path d="M 0 16 Q 30 22 60 10 T 90 14 T 120 6" fill="none" stroke="#725399" stroke-width="2.5"></path></svg>
+</div>
+<div class="pa-metric-card pastel-lilac">
+<div class="pa-metric-label">Active experiments</div>
+<div class="pa-metric-val" id="metric-experiments">@Model.ActiveExperimentsCount</div>
+<div class="pa-metric-sub" id="metric-experiments-sub">@Model.ExperimentsSub</div>
+<svg class="pa-sparkline" viewBox="0 0 120 28"><path d="M 0 18 Q 30 6 60 16 T 90 10 T 120 12" fill="none" stroke="#bfa14b" stroke-width="2.5"></path></svg>
+</div>
+</div>

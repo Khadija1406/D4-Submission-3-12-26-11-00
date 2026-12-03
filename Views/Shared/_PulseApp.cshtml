@@ -1,0 +1,867 @@
+@{
+    var isAuthenticated = (ViewData["IsAuthenticated"] as bool?) ?? (User.Identity?.IsAuthenticated == true);
+    var initialUser = ViewData["UserDisplayName"]?.ToString() ?? "Friend";
+    var userEmail = ViewData["UserEmail"]?.ToString() ?? "";
+    var firstName = initialUser.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Friend";
+    var initials = string.Concat(initialUser.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => char.ToUpperInvariant(w[0])).Take(2));
+    if (string.IsNullOrEmpty(initials)) initials = "F";
+    var todayLabel = DateTime.Now.ToString("dddd, MMMM d");
+}
+
+<script>
+    window.__PULSE_AUTH__ = @(isAuthenticated ? "true" : "false");
+    window.__INITIAL_USER__ = "@Html.Raw(isAuthenticated ? initialUser.Replace("\"", "\\\"") : "")";
+    window.__INITIAL_EMAIL__ = "@Html.Raw(isAuthenticated ? userEmail.Replace("\"", "\\\"") : "")";
+</script>
+
+<!-- Logout Confirmation Modal -->
+<div class="pa-logout-modal-backdrop" id="pa-logout-modal">
+<div class="pa-logout-modal">
+<div class="pa-logout-modal-icon">
+<svg fill="none" height="24" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line></svg>
+</div>
+<h3 class="pa-logout-modal-title">Ready to sign out?</h3>
+<p class="pa-logout-modal-desc">
+        You are signing out of your personal workspace. Your reports and rhythms will remain safely stored.
+      </p>
+<div class="pa-logout-modal-actions">
+<button class="pa-btn-cancel" id="cancel-logout-btn" type="button">Cancel</button>
+<button class="pa-btn-submit" id="confirm-logout-btn" style="background:#c2384a;color:white" type="button">Yes, log out</button>
+</div>
+</div>
+</div>
+
+<div class="pa" id="pulse-app">
+<!-- Sidebar ViewComponent -->
+@await Component.InvokeAsync("Sidebar")
+
+<!-- Main Wrap -->
+<div class="pa-main-wrap">
+<!-- Content Views -->
+<main class="pa-content">
+<!-- ========================================================
+           VIEW 1: MY PULSE
+           ======================================================== -->
+<section class="pa-view" id="view-dashboard">
+<div class="pa-page-header">
+<h1 class="pa-page-title">My Pulse</h1>
+<p class="pa-page-sub">A little perspective on your everyday.</p>
+</div>
+<!-- Hero Greeting Banner -->
+<div class="pa-hero-banner">
+<div class="pa-hero-left">
+<div class="pa-hero-kicker" id="pa-hero-date">@todayLabel</div>
+<h2 class="pa-hero-title">Good morning, <span id="greeting-name" data-user-name>@initialUser</span>. Let's find your balance.</h2>
+<p class="pa-hero-desc">A few small moments can tell a bigger story.</p>
+</div>
+<div class="pa-hero-right">
+<div class="pa-hero-prompt">How are you feeling today?</div>
+<div class="pa-feeling-pills" id="pa-feelings-selector">
+<button class="pa-feeling-btn" data-feeling="Low" type="button">Low</button>
+<button class="pa-feeling-btn" data-feeling="Off" type="button">Off</button>
+<button class="pa-feeling-btn" data-feeling="Okay" type="button">Okay</button>
+<button class="pa-feeling-btn" data-feeling="Good" type="button">Good</button>
+<button class="pa-feeling-btn" data-feeling="Great" type="button">Great</button>
+</div>
+</div>
+</div>
+
+<!-- Row: week chart + latest moments -->
+<div class="pa-row-2col">
+<div class="pa-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">Your week, in perspective</h3>
+<p class="pa-card-sub">Self-reported scores · out of 10</p>
+</div>
+<div style="display:flex;align-items:center;gap:14px">
+<div class="pa-chart-legend">
+<span><i class="pa-legend-dot" style="background-color:#b83e60"></i>Energy</span>
+<span><i class="pa-legend-dot" style="background-color:#75529f"></i>Focus</span>
+</div>
+<div class="pa-subnav-dropdown">This week ▾</div>
+</div>
+</div>
+<!-- SVG Multi-curve Line Chart -->
+<div class="pa-chart-container" id="pulse-dash-chart">
+</div>
+</div>
+<div class="pa-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">Your latest little moments</h3>
+</div>
+<a class="pa-card-link" href="#reports">View all ↗</a>
+</div>
+<div class="pa-moments-list" id="pa-dash-moments">
+<div class="pe-empty-inline">No activity yet. Your data will appear here once you start using the application.</div>
+</div>
+</div>
+</div>
+
+<!-- Bottom row: Mood + Pulse noticed + next small step -->
+<div class="pa-row-2col pe-row-even pe-row-trio">
+<div class="pa-card pe-mood-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">Mood, day by day</h3>
+<p class="pa-card-sub">Self-reported · out of 10</p>
+</div>
+<a class="pa-card-link" href="#mind">Mind ↗</a>
+</div>
+<div class="pe-mood-mini" data-pe="mood-mini"></div>
+<div class="pa-chart-note" id="dash-mood-note">No check-ins recorded yet.</div>
+</div>
+
+<div class="pa-card-insight" id="dash-insight-card">
+<div>
+<div class="pa-insight-kicker">
+<svg fill="none" stroke="currentColor" style="width:14px;height:14px" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+<span>Pulse noticed</span>
+</div>
+<h3 class="pa-insight-heading" id="dash-insight-heading">No patterns noticed yet.</h3>
+<p class="pa-insight-body" id="dash-insight-body">Your data will appear here once you start logging daily check-ins or reports.</p>
+<div class="pa-insight-meta" id="dash-insight-meta">0 reports · waiting for check-ins</div>
+<div class="pa-insight-tags" id="dash-insight-tags"></div>
+</div>
+<a class="pa-insight-link" href="#insights">Explore connections ↗</a>
+</div>
+
+<div class="pa-card-green" id="dash-experiment-card">
+<div>
+<div class="pa-green-kicker">Your next small step</div>
+<h3 class="pa-green-heading" id="dash-exp-heading">No active experiment yet.</h3>
+<p class="pa-green-body" id="dash-exp-body">Log a daily feeling or add a small habit experiment when you are ready.</p>
+<div class="pa-streak-row" id="dash-streak-row"></div>
+</div>
+<div class="pa-green-caption" id="streak-caption">Start an experiment →</div>
+</div>
+</div>
+
+<!-- 4 Metric Cards ViewComponent -->
+@await Component.InvokeAsync("MetricCards")
+</section>
+
+<!-- ========================================================
+           VIEW 2: HEALTH & WELLBEING
+           ======================================================== -->
+<section class="pa-view" id="view-health">
+<div class="pa-page-header">
+<h1 class="pa-page-title">Health and wellbeing</h1>
+<p class="pa-page-sub">Listen to your body. Find your rhythm.</p>
+</div>
+<div class="pa-subnav-bar">
+<div class="pa-subnav-pills">
+<button class="pa-subnav-pill active" type="button">Overview</button>
+<button class="pa-subnav-pill" type="button">Sleep and rest</button>
+<button class="pa-subnav-pill" type="button">Movement</button>
+<button class="pa-subnav-pill" type="button">Energy</button>
+</div>
+<div class="pa-subnav-dropdown">Weekly view ▾</div>
+</div>
+<div class="pa-metric-grid">
+<div class="pa-metric-card pastel-pink">
+<div class="pa-metric-label">Average sleep</div>
+<div class="pa-metric-val" id="health-avg-sleep">0h 00m</div>
+<div class="pa-metric-sub up" id="health-sleep-sub">No sleep logs yet</div>
+</div>
+<div class="pa-metric-card">
+<div class="pa-metric-label">Average energy</div>
+<div class="pa-metric-val" id="health-avg-energy">0.0 / 10</div>
+<div class="pa-metric-sub up" id="health-energy-sub">No check-ins yet</div>
+</div>
+<div class="pa-metric-card pastel-green">
+<div class="pa-metric-label">Movement</div>
+<div class="pa-metric-val" id="health-movement">0 min</div>
+<div class="pa-metric-sub">Your goal: 150 min / week</div>
+</div>
+<div class="pa-metric-card pastel-lilac">
+<div class="pa-metric-label">Health check-ins</div>
+<div class="pa-metric-val" id="health-checkins">0</div>
+<div class="pa-metric-sub">A little awareness, every day</div>
+</div>
+</div>
+<div class="pa-row-2col">
+<div class="pa-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">Making room for rest</h3>
+<p class="pa-card-sub">Sleep duration · 5–10 hour range · Last 7 days</p>
+</div>
+<div class="pa-chart-legend">
+<span><i class="pa-legend-dot" style="background-color:#b83e60"></i>Hours asleep</span>
+</div>
+</div>
+<div class="pa-chart-container" id="pulse-sleep-chart"></div>
+<div class="pa-chart-note" id="health-sleep-note">Log a check-in or report to see your sleep trend.</div>
+</div>
+<div class="pa-card">
+<div class="pa-card-header">
+<h3 class="pa-card-title">Your body, today</h3>
+</div>
+<div class="pa-body-progress-list">
+<div class="pa-body-progress-item">
+<div class="pa-body-progress-top">
+<span class="pa-body-progress-label">Sleep</span>
+<span class="pa-body-progress-val" id="health-today-sleep">0h 00m</span>
+</div>
+<div class="pa-progress-track">
+<div class="pa-progress-fill berry" id="health-today-sleep-bar" style="width: 0%;"></div>
+</div>
+</div>
+<div class="pa-body-progress-item">
+<div class="pa-body-progress-top">
+<span class="pa-body-progress-label">Energy</span>
+<span class="pa-body-progress-val" id="health-today-energy">0 / 10</span>
+</div>
+<div class="pa-progress-track">
+<div class="pa-progress-fill purple" id="health-today-energy-bar" style="width: 0%;"></div>
+</div>
+</div>
+<div class="pa-body-progress-item">
+<div class="pa-body-progress-top">
+<span class="pa-body-progress-label">Movement</span>
+<span class="pa-body-progress-val" id="health-today-move">0 / 30 min</span>
+</div>
+<div class="pa-progress-track">
+<div class="pa-progress-fill green" id="health-today-move-bar" style="width: 0%;"></div>
+</div>
+</div>
+</div>
+<div class="pa-body-badge" id="health-today-badge">No entry logged for today yet</div>
+</div>
+</div>
+<div class="pe-row-2">
+<div class="pa-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">Moving, gently</h3>
+<p class="pa-card-sub">Active minutes each day · Last 7 days</p>
+</div>
+<span class="pe-chip mint"><i></i>Movement</span>
+</div>
+<div class="pe-bars" data-pe="bars" data-set="movement"></div>
+<div class="pa-chart-note" id="health-movement-note">No movement logged yet this week.</div>
+</div>
+<div class="pa-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">Nights that met your goal</h3>
+<p class="pa-card-sub">7+ hours of sleep</p>
+</div>
+</div>
+<div class="pe-donut-wrap" style="flex-direction:column;gap:14px">
+<div class="pe-donut" data-pe="donut" data-set="sleepgoal"></div>
+<div class="pe-legend" id="health-sleep-legend" style="justify-content:center"></div>
+</div>
+</div>
+</div>
+<div class="pa-row-equal">
+<div class="pa-card-insight">
+<div>
+<div class="pa-insight-kicker"><span>✦</span><span>A connection worth noticing</span></div>
+<h3 class="pa-insight-heading" id="health-insight-title">Waiting for your rhythm.</h3>
+<p class="pa-insight-body" id="health-insight-body">As you record sleep and energy check-ins, Pulse highlights how rest affects your next day.</p>
+<div class="pa-insight-meta" id="health-insight-meta">0 check-ins recorded</div>
+</div>
+<a class="pa-insight-link" href="#insights">See supporting reports ↗</a>
+</div>
+<div class="pa-card">
+<div class="pa-card-header">
+<h3 class="pa-card-title">Your recent check-ins</h3>
+<a class="pa-card-link" href="#reports">View all ↗</a>
+</div>
+<div class="pa-moments-list" id="health-recent-moments">
+<div class="pe-empty-inline">No health reports yet.</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ========================================================
+           VIEW 3: MIND & FEELINGS
+           ======================================================== -->
+<section class="pa-view" id="view-mind">
+<div class="pa-page-header">
+<h1 class="pa-page-title">Mind and feelings</h1>
+<p class="pa-page-sub">Every feeling has a place here.</p>
+</div>
+<div class="pa-subnav-bar">
+<div class="pa-subnav-pills">
+<button class="pa-subnav-pill active" type="button">Overview</button>
+<button class="pa-subnav-pill" type="button">Mood journal</button>
+<button class="pa-subnav-pill" type="button">Stress and triggers</button>
+<button class="pa-subnav-pill" type="button">Mindful moments</button>
+</div>
+<div class="pa-subnav-dropdown">Weekly view ▾</div>
+</div>
+<div class="pa-metric-grid">
+<div class="pa-metric-card pastel-sky">
+<div class="pa-metric-label">Average mood</div>
+<div class="pa-metric-val" id="mind-avg-mood">0.0 / 10</div>
+<div class="pa-metric-sub up" id="mind-mood-sub">No mood entries yet</div>
+</div>
+<div class="pa-metric-card">
+<div class="pa-metric-label">Average stress</div>
+<div class="pa-metric-val" id="mind-avg-stress">0.0 / 10</div>
+<div class="pa-metric-sub down" id="mind-stress-sub">No stress logs yet</div>
+</div>
+<div class="pa-metric-card pastel-green">
+<div class="pa-metric-label">Mindful minutes</div>
+<div class="pa-metric-val" id="mind-mindful">0 min</div>
+<div class="pa-metric-sub">A little space for yourself</div>
+</div>
+<div class="pa-metric-card pastel-butter">
+<div class="pa-metric-label">Emotional check-ins</div>
+<div class="pa-metric-val" id="mind-checkins">0 / 7</div>
+<div class="pa-metric-sub">No need for a perfect streak</div>
+</div>
+</div>
+<div class="pa-card" style="margin-bottom: 22px;">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">All the shades of your week</h3>
+<p class="pa-card-sub">Your daily mood · self-reported · out of 10</p>
+</div>
+</div>
+<div class="pa-shades-grid" id="mind-shades-grid"></div>
+<div class="pa-chart-note">It's okay for a week to hold more than one feeling.</div>
+</div>
+<div class="pe-row-2">
+<div class="pa-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">Mood up, stress easing</h3>
+<p class="pa-card-sub">Self-reported · out of 10 · Last 7 days</p>
+</div>
+<div class="pe-legend"><span class="pe-chip sky"><i></i>Mood</span><span class="pe-chip berry"><i></i>Stress</span></div>
+</div>
+<div class="pe-line" data-pe="line" data-set="moodstress"></div>
+<div class="pa-chart-note" id="mind-line-note">Your mood &amp; stress curves will appear once you log check-ins.</div>
+</div>
+<div class="pa-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">What you felt</h3>
+<p class="pa-card-sub">Feeling tags · this week</p>
+</div>
+</div>
+<div class="pe-donut-wrap" style="flex-direction:column;align-items:stretch">
+<div class="pe-donut" data-pe="donut" data-set="feelings" style="margin:0 auto"></div>
+<div class="pe-donut-legend" data-pe="donut-legend" data-set="feelings"></div>
+</div>
+</div>
+</div>
+<div class="pa-row-equal">
+<div class="pa-card">
+<div class="pa-card-header">
+<h3 class="pa-card-title">A few words from you</h3>
+<a class="pa-card-link" href="#dashboard" id="write-reflection-link">Log check-in ↗</a>
+</div>
+<div class="pa-moments-list" id="mind-reflections-list">
+<div class="pe-empty-inline">No reflections recorded yet.</div>
+</div>
+</div>
+<div class="pa-card-sky">
+<div>
+<div class="pa-sky-kicker">A moment, just for you</div>
+<h3 class="pa-sky-heading">Unclench your jaw.<br/>Drop your shoulders.<br/>Take one slow breath.</h3>
+<p class="pa-sky-body">You don't have to do anything with this moment. Just be in it.</p>
+</div>
+<button class="pa-btn-sky-action" id="pause-btn" type="button">Start a 2-minute pause</button>
+</div>
+</div>
+</section>
+
+<!-- ========================================================
+           VIEW 4: MY REPORTS
+           ======================================================== -->
+<section class="pa-view" id="view-reports">
+<div class="pa-page-header">
+<h1 class="pa-page-title">My reports</h1>
+<p class="pa-page-sub">Track patterns, log recurrences, and manage everything in one place.</p>
+</div>
+<div class="pa-filter-bar">
+<div class="pa-subnav-pills" id="reports-category-filter">
+<button class="pa-subnav-pill active" data-cat="all" type="button">All</button>
+<button class="pa-subnav-pill" data-cat="health" type="button">Health and wellbeing</button>
+<button class="pa-subnav-pill" data-cat="finance" type="button">Money and finance</button>
+<button class="pa-subnav-pill" data-cat="study" type="button">Study and productivity</button>
+<button class="pa-subnav-pill" data-cat="mind" type="button">Mind and feelings</button>
+<button class="pa-subnav-pill" data-cat="everyday" type="button">Everyday life</button>
+</div>
+<div style="display:flex;gap:10px">
+<button class="pa-btn-add" onclick="document.getElementById('open-add-report-btn').click()" style="width:auto;padding:8px 16px;margin:0" type="button">+ New report</button>
+</div>
+</div>
+<div class="pa-reports-grid" id="pa-reports-container"></div>
+</section>
+
+<!-- ========================================================
+           VIEW 5: INSIGHTS
+           ======================================================== -->
+<section class="pa-view" id="view-insights">
+<div class="pa-page-header">
+<h1 class="pa-page-title">Insights</h1>
+<p class="pa-page-sub">Connections, patterns, and rhythms noticed across your check-ins.</p>
+</div>
+<div class="pa-row-2col" id="insights-cards-row">
+<div class="pa-card-insight">
+<div class="pa-insight-kicker">Pattern discovery #1</div>
+<h3 class="pa-insight-heading" id="ins-1-title">No patterns yet.</h3>
+<p class="pa-insight-body" id="ins-1-body">Your connections will appear here once you start logging daily check-ins and reports.</p>
+<div class="pa-insight-tags"><span class="pa-insight-chip">Health ↔ Study</span></div>
+</div>
+<div class="pa-card-green">
+<div class="pa-green-kicker">Pattern discovery #2</div>
+<h3 class="pa-green-heading" id="ins-2-title">Your rhythm takes shape with time.</h3>
+<p class="pa-green-body" id="ins-2-body">Log mood, movement, and sleep entries to discover personal correlations.</p>
+<div class="pa-insight-tags"><span class="pa-insight-chip" style="background:#fff;border-color:#ceeeda;color:#20663f">Mind ↔ Movement</span></div>
+</div>
+</div>
+<div class="pa-card" style="margin-bottom:22px">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">Sleep and next-day focus, side by side</h3>
+<p class="pa-card-sub">Hours slept and the focus score you gave the next day · Last 7 days</p>
+</div>
+<div class="pe-legend"><span class="pe-chip berry"><i></i>Sleep (h)</span><span class="pe-chip lilac"><i></i>Focus (/10)</span></div>
+</div>
+<div class="pe-bars paired" data-pe="paired"></div>
+<div class="pa-chart-note" id="insights-paired-note">No paired sleep and focus data yet.</div>
+</div>
+</section>
+
+<!-- ========================================================
+           VIEW 6: AI COMPANION
+           ======================================================== -->
+<section class="pa-view" id="view-companion">
+<div class="pa-page-header">
+<h1 class="pa-page-title">AI companion</h1>
+<p class="pa-page-sub">Talk things through with Mochi and spot the patterns behind your days.</p>
+</div>
+<div class="pa-companion-stage">
+<div class="pa-chat-card">
+<div class="pa-chat-header">
+<div class="pa-chat-header-info">
+<div class="pa-cat-avatar-wrap">
+<img alt="Mochi the Cat AI" class="pa-cat-avatar-img" src="~/assets/mochi-avatar.png"/>
+<span class="pa-cat-online-dot"></span>
+</div>
+<div>
+<div class="pa-chat-name">Mochi</div>
+<div class="pa-chat-status">Online · private to you</div>
+</div>
+</div>
+<button class="pa-chat-reset" id="clear-companion-chat-btn" title="Start a new chat" type="button">
+<svg fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" width="14"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
+<span>New chat</span>
+</button>
+</div>
+<div class="pa-chat-messages" id="companion-chat-messages">
+<div class="pa-chat-bubble-row assistant">
+<div class="pa-cat-avatar-wrap" style="width:32px;height:32px">
+<img alt="Mochi the Cat AI" class="pa-cat-avatar-img" src="~/assets/mochi-avatar.png"/>
+</div>
+<div>
+<div class="pa-chat-bubble">Hi @firstName! 🐾 Your private companion space is ready whenever you want to reflect or plan a gentle next step.</div>
+<div class="pa-chat-bubble-time">Now</div>
+</div>
+</div>
+</div>
+<div class="pa-chat-footer">
+<div class="pa-chat-suggestions">
+<button class="pa-chat-chip" data-prompt="What patterns showed up in my check-ins this week?" type="button">Patterns this week</button>
+<button class="pa-chat-chip" data-prompt="Help me plan tonight's wind-down routine" type="button">Plan tonight's wind-down</button>
+<button class="pa-chat-chip" data-prompt="Guide me through a 2-minute mindful pause" type="button">2-minute pause</button>
+</div>
+<form class="pa-chat-input-area" id="companion-chat-form">
+<input autocomplete="off" class="pa-chat-input" id="companion-chat-input" placeholder="Message Mochi..." type="text"/>
+<button aria-label="Send" class="pa-chat-send" id="companion-chat-send" type="submit">
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" width="16"><line x1="12" x2="12" y1="19" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+</button>
+</form>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ========================================================
+           VIEW 7: EXPERIMENTS
+           ======================================================== -->
+<section class="pa-view" id="view-experiments">
+<div class="pa-page-header">
+<h1 class="pa-page-title">Experiments</h1>
+<p class="pa-page-sub">Small, intentional adjustments to test what helps you feel your best.</p>
+</div>
+<div class="pa-row-2col" id="experiments-list">
+<div class="pa-card" style="grid-column:1/-1;text-align:center;padding:34px">
+<h3 class="pa-card-title">No experiments yet</h3>
+<p class="pa-card-sub" style="margin-top:6px">Your data will appear here once you start an experiment.</p>
+<button class="pe-btn primary" id="start-first-experiment-btn" style="margin-top:14px" type="button">+ Start 7-day screen-free wind-down</button>
+</div>
+</div>
+</section>
+
+<!-- ========================================================
+           VIEW 8: MONEY & FINANCE
+           ======================================================== -->
+<section class="pa-view" id="view-finance">
+<div class="pa-page-header">
+<h1 class="pa-page-title">Money and finance</h1>
+<p class="pa-page-sub">Calm perspective, mindful spending, and financial peace of mind.</p>
+</div>
+<div class="pa-metric-grid cols-3">
+<div class="pa-metric-card pastel-green">
+<div class="pa-metric-label">No-spend days</div>
+<div class="pa-metric-val" id="finance-nospend">0 of 7</div>
+<div class="pa-metric-sub up" id="finance-nospend-sub">No spending logs yet</div>
+</div>
+<div class="pa-metric-card">
+<div class="pa-metric-label">Mindful purchases</div>
+<div class="pa-metric-val" id="finance-mindful">0%</div>
+<div class="pa-metric-sub">Aligning with your priorities</div>
+</div>
+<div class="pa-metric-card pastel-sky">
+<div class="pa-metric-label">Peace of mind score</div>
+<div class="pa-metric-val" id="finance-peace">0.0 / 10</div>
+<div class="pa-metric-sub up" id="finance-peace-sub">Appears after check-ins</div>
+</div>
+</div>
+<div class="pe-row-2">
+<div class="pa-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">A calmer week of spending</h3>
+<p class="pa-card-sub">Daily spend · Last 7 days · green marks a no-spend day</p>
+</div>
+<div class="pe-legend"><span class="pe-chip butter"><i></i>Spent</span><span class="pe-chip mint"><i></i>No-spend</span></div>
+</div>
+<div class="pe-bars" data-pe="bars" data-set="spend"></div>
+<div class="pa-chart-note" id="finance-spend-note">No spending records logged yet.</div>
+</div>
+<div class="pa-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">Where it went</h3>
+<p class="pa-card-sub">By category · this week</p>
+</div>
+</div>
+<div class="pe-donut-wrap" style="flex-direction:column;align-items:stretch">
+<div class="pe-donut" data-pe="donut" data-set="spendcat" style="margin:0 auto"></div>
+<div class="pe-donut-legend" data-pe="donut-legend" data-set="spendcat"></div>
+</div>
+</div>
+</div>
+<div class="pa-row-equal">
+<div class="pa-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">Saving, little by little</h3>
+<p class="pa-card-sub">Your gentle goals</p>
+</div>
+<a class="pa-card-link" href="javascript:void(0)" id="pe-add-goal">+ Add goal</a>
+</div>
+<div data-pe="goals"></div>
+</div>
+<div class="pe-callout butter">
+<div>
+<div class="pe-kicker">✦ A rhythm that works for you</div>
+<h3 id="finance-callout-title">Calm financial awareness.</h3>
+<p id="finance-callout-body">Track daily spending or no-spend days to see how calm weekends align with your peace of mind.</p>
+<div class="meta" id="finance-callout-meta">0 days tracked</div>
+</div>
+<a class="pe-link" href="#reports">See the moments behind it ↗</a>
+</div>
+</div>
+</section>
+
+<!-- ========================================================
+           VIEW 9: STUDY & PRODUCTIVITY
+           ======================================================== -->
+<section class="pa-view" id="view-study">
+<div class="pa-page-header">
+<h1 class="pa-page-title">Study and productivity</h1>
+<p class="pa-page-sub">Focus flow, deep work sessions, and sustainable momentum.</p>
+</div>
+<div class="pa-metric-grid">
+<div class="pa-metric-card pastel-pink">
+<div class="pa-metric-label">Deep work hours</div>
+<div class="pa-metric-val" id="study-hours">0.0 hrs</div>
+<div class="pa-metric-sub up" id="study-hours-sub">No study logs yet</div>
+</div>
+<div class="pa-metric-card">
+<div class="pa-metric-label">Focus sessions</div>
+<div class="pa-metric-val" id="study-sessions">0</div>
+<div class="pa-metric-sub">Across this week</div>
+</div>
+<div class="pa-metric-card pastel-green">
+<div class="pa-metric-label">Flow score</div>
+<div class="pa-metric-val" id="study-flow">0.0 / 10</div>
+<div class="pa-metric-sub up">Self-reported focus</div>
+</div>
+<div class="pa-metric-card">
+<div class="pa-metric-label">Task momentum</div>
+<div class="pa-metric-val" id="study-tasks-done">0 completed</div>
+<div class="pa-metric-sub">Balanced pacing</div>
+</div>
+</div>
+<div class="pe-row-2">
+<div class="pa-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">Room for deep work</h3>
+<p class="pa-card-sub">Focused time each day · Last 7 days</p>
+</div>
+<span class="pe-chip lilac"><i></i>Focus hours</span>
+</div>
+<div class="pe-bars" data-pe="bars" data-set="focus"></div>
+<div class="pa-chart-note" id="study-focus-note">No focus sessions logged yet.</div>
+</div>
+<div class="pa-card-insight">
+<div class="pe-timer" style="width:100%">
+<div class="pa-insight-kicker" style="align-self:flex-start">In your focus space</div>
+<h3 class="pa-insight-heading" style="align-self:flex-start;margin-bottom:0">Research and reading</h3>
+<div class="pe-timer-ring">
+<svg viewBox="0 0 200 200"><circle cx="100" cy="100" fill="none" r="88" stroke="rgba(255,255,255,.75)" stroke-width="12"></circle><circle class="p" cx="100" cy="100" fill="none" id="pe-timer-arc" r="88" stroke="#9a7fd1" stroke-dasharray="552.9" stroke-dashoffset="0" stroke-linecap="round" stroke-width="12"></circle></svg>
+<div class="pe-timer-time"><b id="pe-timer-txt">24:18</b><small>of 50 minutes · Session 1 of 4</small></div>
+</div>
+<div class="pe-timer-btns">
+<button class="pe-btn primary" id="pe-timer-toggle" type="button">Start</button>
+<button class="pe-btn ghost" id="pe-timer-end" type="button">End session</button>
+</div>
+<div class="pe-timer-note" id="pe-timer-note">No rush. Just this one thing.</div>
+<div class="pe-sessions" id="pe-sessions"><i class="on"></i><i></i><i></i><i></i></div>
+</div>
+</div>
+</div>
+<div class="pe-row-2">
+<div class="pa-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">A little plan for what's next</h3>
+<p class="pa-card-sub" id="pe-task-count">0 of 0 done</p>
+</div>
+<a class="pa-card-link" href="javascript:void(0)" id="pe-add-task">+ Add task</a>
+</div>
+<div class="pe-progress-mini"><div id="pe-task-bar" style="width:0%"></div></div>
+<div id="pe-tasks">
+<div class="pe-empty-inline">No tasks yet. Click "+ Add task" to create your first step.</div>
+</div>
+<div class="pe-add-row" id="pe-add-row"><input id="pe-task-input" placeholder="What's one small next step?" type="text"/><button class="pe-btn primary" id="pe-task-save" type="button">Add</button></div>
+</div>
+<div class="pe-callout butter">
+<div>
+<div class="pe-kicker">✦ A window that works for you</div>
+<h3 id="study-callout-title">Your focus momentum.</h3>
+<p id="study-callout-body">Log focus sessions or add tasks to track when you do your clearest deep work.</p>
+<div class="meta" id="study-callout-meta">0 sessions logged</div>
+</div>
+<a class="pe-link" href="javascript:void(0)" onclick="document.getElementById('pe-timer-toggle').scrollIntoView({behavior:'smooth',block:'center'})">Try a focus block ↗</a>
+</div>
+</div>
+</section>
+
+<!-- ========================================================
+           VIEW 10: EVERYDAY LIFE
+           ======================================================== -->
+<section class="pa-view" id="view-everyday">
+<div class="pa-page-header">
+<h1 class="pa-page-title">Everyday life</h1>
+<p class="pa-page-sub">The little everyday rituals that ground your home and days.</p>
+</div>
+<div class="pa-metric-grid">
+<div class="pa-metric-card pastel-green">
+<div class="pa-metric-label">Routine moments</div>
+<div class="pa-metric-val" id="pe-routine-count">0 / 0</div>
+<div class="pa-metric-sub">Little anchors in your week</div>
+</div>
+<div class="pa-metric-card">
+<div class="pa-metric-label">Home resets</div>
+<div class="pa-metric-val" id="everyday-home-resets">0 / 7</div>
+<div class="pa-metric-sub">A little lighter, a little clearer</div>
+</div>
+<div class="pa-metric-card pastel-sky">
+<div class="pa-metric-label">Offline breaks</div>
+<div class="pa-metric-val" id="everyday-offline">0</div>
+<div class="pa-metric-sub">Time away from the scroll</div>
+</div>
+<div class="pa-metric-card pastel-butter">
+<div class="pa-metric-label">Life check-ins</div>
+<div class="pa-metric-val" id="everyday-checkins">0</div>
+<div class="pa-metric-sub">The small things count, too</div>
+</div>
+</div>
+<div class="pe-row-2">
+<div class="pa-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">Your little anchors</h3>
+<p class="pa-card-sub">Consistency is a rhythm, not a perfect streak. Tap a day to mark it.</p>
+</div>
+<a class="pa-card-link" href="javascript:void(0)" id="pe-add-habit">+ Add habit</a>
+</div>
+<div style="overflow-x:auto">
+<table class="pe-habit" id="pe-habit">
+<tr><th>This week</th><th>D 1</th><th>D 2</th><th>D 3</th><th>D 4</th><th>D 5</th><th>D 6</th><th>D 7</th></tr>
+</table>
+</div>
+<div class="pe-add-row" id="pe-add-habit-row" style="margin-top:10px"><input id="pe-habit-input" placeholder="e.g. Morning reset, 10-minute tidy" type="text"/><button class="pe-btn primary" id="pe-habit-save" type="button">Add</button></div>
+<div class="pa-chart-note" style="display:flex;align-items:center;gap:12px"><span class="pe-chip mint">✓ Completed</span> An empty day is an invitation, not a failure.</div>
+</div>
+<div class="pa-card">
+<div class="pa-card-header">
+<div>
+<h3 class="pa-card-title">Today, at your pace</h3>
+<p class="pa-card-sub">@todayLabel</p>
+</div>
+</div>
+<div class="pe-tl" id="everyday-timeline">
+<div class="pe-empty-inline">No everyday rituals tracked yet. Add a habit or report to build your pace.</div>
+</div>
+</div>
+</div>
+<div class="pa-row-2col">
+<div class="pa-card">
+<div class="pa-card-header">
+<h3 class="pa-card-title">Daily routines</h3>
+</div>
+<div class="pa-moments-list" id="everyday-routines">
+<div class="pe-empty-inline">No routines yet.</div>
+</div>
+</div>
+<div class="pa-card-green">
+<div class="pa-green-kicker">Reflection</div>
+<h3 class="pa-green-heading">Simple rhythms anchor busy weeks.</h3>
+<p class="pa-green-body">Keeping your space calm before bed makes waking up feel naturally lighter.</p>
+</div>
+</div>
+</section>
+
+<!-- ========================================================
+           VIEW 11: PROBLEM DETAIL VIEW
+           ======================================================== -->
+<section class="pa-view" id="view-detail">
+<a class="pa-back-link" href="#reports">
+<svg fill="none" stroke="currentColor" style="width:16px;height:16px" viewBox="0 0 24 24"><line x1="19" x2="5" y1="12" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+<span>Back to reports</span>
+</a>
+<div id="detail-content-box"></div>
+</section>
+
+<!-- ========================================================
+           VIEW 12: SETTINGS & PREFERENCES
+           ======================================================== -->
+<section class="pa-view" id="view-settings">
+<div class="pa-page-header">
+<h1 class="pa-page-title">Settings and preferences</h1>
+<p class="pa-page-sub">Your profile, reminders and account.</p>
+</div>
+<div class="pa-settings-tabs">
+<button class="pa-settings-tab active" data-settings-tab="about" type="button">About you</button>
+<button class="pa-settings-tab" data-settings-tab="preferences" type="button">Preferences</button>
+<button class="pa-settings-tab" data-settings-tab="account" type="button">Account</button>
+</div>
+<!-- About you -->
+<div class="pa-settings-panel active" id="settings-panel-about">
+<div class="pa-card pa-settings-card">
+<div class="pa-profile-head">
+<div class="pa-user-avatar pa-profile-avatar" id="settings-avatar">@initials</div>
+<div>
+<div class="pa-profile-name" id="settings-display-name">@initialUser</div>
+<div class="pa-profile-email" id="settings-display-email">@userEmail</div>
+</div>
+</div>
+<div class="pa-settings-grid">
+<div class="pa-form-group">
+<label class="pa-form-label" for="settings-input-name">Full name</label>
+<input class="pa-input" id="settings-input-name" type="text" value="@initialUser"/>
+</div>
+<div class="pa-form-group">
+<label class="pa-form-label" for="settings-input-email">Email</label>
+<input class="pa-input" id="settings-input-email" type="email" value="@userEmail"/>
+</div>
+<div class="pa-form-group">
+<label class="pa-form-label" for="settings-input-birthday">Birthday</label>
+<input class="pa-input" id="settings-input-birthday" type="date"/>
+</div>
+<div class="pa-form-group">
+<label class="pa-form-label" for="settings-input-location">Location</label>
+<input class="pa-input" id="settings-input-location" placeholder="City, country" type="text"/>
+</div>
+</div>
+<div class="pa-form-group">
+<label class="pa-form-label" for="settings-input-bio">About me</label>
+<textarea class="pa-input pa-textarea" id="settings-input-bio" placeholder="A few words about you, so Mochi can understand you better" rows="3"></textarea>
+</div>
+<div class="pa-settings-actions">
+<button class="pa-btn-submit" id="save-profile-btn" type="button">Save changes</button>
+</div>
+</div>
+</div>
+<!-- Preferences -->
+<div class="pa-settings-panel" id="settings-panel-preferences">
+<div class="pa-card pa-settings-card">
+<div class="pa-settings-section-title">Reminders</div>
+<div class="pa-toggle-row">
+<div class="pa-toggle-info">
+<div class="pa-toggle-title">Morning check-in</div>
+<div class="pa-toggle-desc">A gentle prompt at 9:00 AM.</div>
+</div>
+<label class="pa-switch"><input checked="" id="pref-morning" type="checkbox"/><span class="pa-switch-slider"></span></label>
+</div>
+<div class="pa-toggle-row">
+<div class="pa-toggle-info">
+<div class="pa-toggle-title">Evening wind-down</div>
+<div class="pa-toggle-desc">A nudge at 9:30 PM to put screens away.</div>
+</div>
+<label class="pa-switch"><input checked="" id="pref-evening" type="checkbox"/><span class="pa-switch-slider"></span></label>
+</div>
+<div class="pa-toggle-row">
+<div class="pa-toggle-info">
+<div class="pa-toggle-title">Weekly summary</div>
+<div class="pa-toggle-desc">Your patterns from the week, every Sunday.</div>
+</div>
+<label class="pa-switch"><input checked="" id="pref-weekly" type="checkbox"/><span class="pa-switch-slider"></span></label>
+</div>
+<div class="pa-settings-section-title" style="margin-top:22px">Privacy</div>
+<div class="pa-toggle-row">
+<div class="pa-toggle-info">
+<div class="pa-toggle-title">Connect patterns across areas</div>
+<div class="pa-toggle-desc">Let Pulse link things like sleep and focus.</div>
+</div>
+<label class="pa-switch"><input checked="" id="pref-patterns" type="checkbox"/><span class="pa-switch-slider"></span></label>
+</div>
+<div class="pa-toggle-row">
+<div class="pa-toggle-info">
+<div class="pa-toggle-title">Your data</div>
+<div class="pa-toggle-desc">Stored securely in your Pulse database. Download a copy anytime.</div>
+</div>
+<button class="pa-btn-cancel" id="export-json-btn" style="font-size:12.5px" type="button">Export data</button>
+</div>
+</div>
+</div>
+<!-- Account -->
+<div class="pa-settings-panel" id="settings-panel-account">
+<div class="pa-card pa-settings-card">
+<div class="pa-toggle-row">
+<div class="pa-toggle-info">
+<div class="pa-toggle-title">Signed in as <span id="settings-account-email">@userEmail</span></div>
+<div class="pa-toggle-desc">Your workspace records and history remain securely saved in your account.</div>
+</div>
+<button class="pa-btn-submit pa-btn-danger" id="settings-logout-btn" type="button">Log out</button>
+</div>
+</div>
+</div>
+</section>
+</main>
+</div>
+
+<!-- Add Report Modal ViewComponent -->
+@await Component.InvokeAsync("AddReportModal")
+
+<!-- Feedback Toast Notification -->
+<div class="pa-toast" id="pa-feedback-toast">Action completed successfully</div>
+<!-- Chart tooltip -->
+<div class="pa-chart-tooltip" id="pa-tooltip"></div>
+</div>

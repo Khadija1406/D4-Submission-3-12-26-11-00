@@ -1,0 +1,51 @@
+<div class="pa-modal-backdrop" id="add-report-modal">
+<div class="pa-modal">
+<div class="pa-modal-header">
+<h3 class="pa-modal-title">Add a report</h3>
+<button class="pa-modal-close" id="close-modal-btn" type="button">
+<svg fill="none" stroke="currentColor" style="width:20px;height:20px" viewBox="0 0 24 24"><line x1="18" x2="6" y1="6" y2="18"></line><line x1="6" x2="18" y1="6" y2="18"></line></svg>
+</button>
+</div>
+<form id="pa-modal-form">
+<div class="pa-form-field">
+<label class="pa-label">Title</label>
+<input class="pa-input" id="report-title-input" placeholder="e.g., Better morning after 8 hours sleep, or afternoon slump" required="" type="text"/>
+</div>
+<div class="pa-form-field">
+<label class="pa-label">Domain</label>
+<div class="pa-domain-select-grid" id="modal-domain-grid">
+<button class="pa-domain-btn active" data-domain="health" type="button">Health and wellbeing</button>
+<button class="pa-domain-btn" data-domain="mind" type="button">Mind and feelings</button>
+<button class="pa-domain-btn" data-domain="study" type="button">Study and productivity</button>
+<button class="pa-domain-btn" data-domain="finance" type="button">Money and finance</button>
+<button class="pa-domain-btn" data-domain="everyday" type="button">Everyday life</button>
+</div>
+</div>
+<div class="pa-form-field">
+<label class="pa-label">How are you feeling?</label>
+<div class="pa-feeling-pills" id="modal-feelings-selector">
+<button class="pa-feeling-btn" data-feel="Low" type="button">Low</button>
+<button class="pa-feeling-btn" data-feel="Off" type="button">Off</button>
+<button class="pa-feeling-btn" data-feel="Okay" type="button">Okay</button>
+<button class="pa-feeling-btn active" data-feel="Good" type="button">Good</button>
+<button class="pa-feeling-btn" data-feel="Great" type="button">Great</button>
+</div>
+</div>
+<div class="pa-form-field">
+<div style="display:flex;justify-content:space-between;margin-bottom:6px">
+<label class="pa-label" style="margin-bottom:0">Energy / Impact Score</label>
+<span id="score-display-val" style="font-weight:600;color:var(--p-berry)">8 / 10</span>
+</div>
+<input class="pa-input" id="report-score-input" max="10" min="1" style="padding:0;cursor:pointer" type="range" value="8"/>
+</div>
+<div class="pa-form-field">
+<label class="pa-label">Notes and reflections</label>
+<textarea class="pa-input" id="report-desc-input" placeholder="What happened or contributed to how you felt?"></textarea>
+</div>
+<div class="pa-modal-actions">
+<button class="pa-btn-cancel" id="cancel-modal-btn" type="button">Cancel</button>
+<button class="pa-btn-submit" type="submit">Save report ✨</button>
+</div>
+</form>
+</div>
+</div>

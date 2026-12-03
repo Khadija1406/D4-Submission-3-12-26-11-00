@@ -1,0 +1,20 @@
+@model PulseMvc.Models.ViewModels.TopbarViewModel
+<header class="pa-topbar">
+<div class="pa-breadcrumb">
+<a class="pa-breadcrumb-root" href="#dashboard">@Model.BreadcrumbRoot</a>
+<span class="pa-breadcrumb-sep">/</span>
+<span class="pa-breadcrumb-current" id="pa-current-crumb">@Model.CurrentCrumb</span>
+</div>
+<div class="pa-topbar-actions">
+<div class="pa-search-pill">
+<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line></svg>
+<input class="pa-search-input" id="pa-global-search" placeholder="Search anything..." type="text"/>
+<span class="pa-search-kbd">⌘K</span>
+</div>
+<div class="pa-date-pill">
+<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect height="18" rx="2" ry="2" width="18" x="3" y="4"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
+<span id="pa-date-range-label">@Model.DateRangeLabel</span>
+<svg fill="none" stroke="currentColor" style="width:10px;height:6px" viewBox="0 0 10 6"><path d="M1 1L5 5L9 1" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg>
+</div>
+</div>
+</header>
